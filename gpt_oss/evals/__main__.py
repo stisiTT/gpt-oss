@@ -1,6 +1,8 @@
 import argparse
 import json
+import os
 from datetime import datetime
+from pathlib import Path
 
 from . import report
 from .basic_eval import BasicEval
@@ -71,6 +73,9 @@ def main():
     )
     parser.add_argument(
         "--n-repeats", type=int, help="Number of times to repeat an eval (overrides default of 1)"
+    )
+    parser.add_argument(
+        "--output-path", type=str, default="/tmp", help="Path to save output results to"
     )
 
     args = parser.parse_args()
@@ -157,13 +162,17 @@ def main():
     date_str = now.strftime("%Y%m%d_%H%M%S")
     for model_name, sampler in models.items():
         model_name = model_name.replace("/", "__")
+        output_path = Path(args.output_path)
+        output_path /= model_name
+        output_path.mkdir(parents=True, exist_ok=True)
+        print(f"Saving results to: {output_path}")
         for eval_name, eval_obj in evals.items():
             result = eval_obj(sampler)
             # ^^^ how to use a sampler
             file_stem = f"{eval_name}_{model_name}_temp{args.temperature}"
             # file stem should also include the year, month, day, and time in hours and minutes
             file_stem += f"_{date_str}"
-            report_filename = f"/tmp/{file_stem}{debug_suffix}.html"
+            report_filename = output_path / f"{file_stem}{debug_suffix}.html"
             print(f"Writing report to {report_filename}")
             with open(report_filename, "w") as fh:
                 fh.write(report.make_report(result))
@@ -172,21 +181,19 @@ def main():
             # Sort metrics by key
             metrics = dict(sorted(metrics.items()))
             print(metrics)
-            result_filename = f"/tmp/{file_stem}{debug_suffix}.json"
+            result_filename = output_path / f"{file_stem}{debug_suffix}.json"
             with open(result_filename, "w") as f:
                 f.write(json.dumps(metrics, indent=2))
             print(f"Writing results to {result_filename}")
 
-            full_result_filename = f"/tmp/{file_stem}{debug_suffix}_allresults.json"
+            now = datetime.now()
+            timestamp = now.strftime("%Y-%m-%dT%H-%M-%S.%f")
+            full_result_filename = output_path / f"results_{timestamp}.json"
             with open(full_result_filename, "w") as f:
                 result_dict = {
-                    "score": result.score,
-                    "metrics": result.metrics,
-                    "htmls": result.htmls,
-                    "convos": result.convos,
-                    "metadata": result.metadata,
+                    eval_name: {"score": result.score},
                 }
-                f.write(json.dumps(result_dict, indent=2))
+                f.write(json.dumps({"results": result_dict, "group_subtasks": {eval_name: []}}, indent=2))
                 print(f"Writing all results to {full_result_filename}")
 
             mergekey2resultpath[f"{file_stem}"] = result_filename
