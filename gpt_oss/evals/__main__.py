@@ -161,7 +161,7 @@ def main():
     now = datetime.now()
     date_str = now.strftime("%Y%m%d_%H%M%S")
     for model_name, sampler in models.items():
-        model_name = model_name.replace("/", "__")
+        model_name = args.model.replace("/", "__")
         output_path = Path(args.output_path)
         output_path /= model_name
         output_path.mkdir(parents=True, exist_ok=True)
@@ -193,7 +193,7 @@ def main():
                 result_dict = {
                     eval_name: {"score": result.score},
                 }
-                f.write(json.dumps({"results": result_dict, "group_subtasks": {eval_name: []}}, indent=2))
+                f.write(json.dumps({"results": result_dict, "configs": {eval_name: {"task": eval_name}}}, indent=2))
                 print(f"Writing all results to {full_result_filename}")
 
             mergekey2resultpath[f"{file_stem}"] = result_filename
