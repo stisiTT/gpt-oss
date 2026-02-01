@@ -247,7 +247,7 @@ class HealthBenchEval(Eval):
     def __init__(
         self,
         grader_model: SamplerBase,
-        num_examples: int | None = None,
+        limit: float,
         n_repeats: int = 1,
         # If set, evaluate human completions or reference completions instead of model completions.
         physician_completions_mode: str | None = None,
@@ -325,11 +325,11 @@ class HealthBenchEval(Eval):
                     f"No examples found matching mode {self.physician_completions_mode}"
                 )
 
-        if num_examples is not None and num_examples < len(examples):
-            examples = rng.sample(
-                examples,
-                num_examples,
-            )
+        num_examples = int(len(examples) * limit)
+        examples = rng.sample(
+            examples,
+            num_examples,
+        )
 
         self.examples = examples * n_repeats
         self.n_threads = n_threads

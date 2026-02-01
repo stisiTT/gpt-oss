@@ -59,14 +59,18 @@ def main():
     parser.add_argument(
         "--n-threads",
         type=int,
-        default=1584,
         help="Number of threads to run.",
     )
     parser.add_argument(
         "--debug", action="store_true", help="Run in debug mode"
     )
     parser.add_argument(
-        "--examples", type=int, help="Number of examples to use (overrides default)"
+        "--limit", type=float,
+        default=1.0,
+        help="Fraction between 0.0-1.0 to determine the number of examples per task (overrides default of 1.0)"
+    )
+    parser.add_argument(
+        "--n-repeats", type=int, help="Number of times to repeat an eval (overrides default of 1)"
     )
 
     args = parser.parse_args()
@@ -82,7 +86,7 @@ def main():
                 reasoning_effort=reasoning_effort,
                 temperature=args.temperature,
                 base_url=args.base_url,
-                max_tokens=131_072,
+                max_tokens=131_072-(4*1024),
             )
 
     print(f"Running with args {args}")
@@ -95,48 +99,45 @@ def main():
     )
 
     def get_evals(eval_name, debug_mode):
-        num_examples = (
-            args.examples if args.examples is not None else (5 if debug_mode else None)
-        )
-        # Set num_examples = None to reproduce full evals
+        n_repeats = (args.n_repeats if args.n_repeats is not None else 1)
         match eval_name:
             case "basic":
                 return BasicEval()
             case "gpqa":
                 return GPQAEval(
-                    n_repeats=1 if args.debug else 8,
-                    num_examples=num_examples,
+                    n_repeats=n_repeats,
+                    limit=args.limit,
                     debug=debug_mode,
                     n_threads=args.n_threads or 1,
                 )
             case "healthbench":
                 return HealthBenchEval(
+                    n_repeats=n_repeats,
                     grader_model=grading_sampler,
-                    num_examples=10 if debug_mode else num_examples,
-                    n_repeats=1,
+                    limit=args.limit,
                     n_threads=args.n_threads or 1,
                     subset_name=None,
                 )
             case "healthbench_hard":
                 return HealthBenchEval(
+                    n_repeats=n_repeats,
                     grader_model=grading_sampler,
-                    num_examples=10 if debug_mode else num_examples,
-                    n_repeats=1,
+                    limit=args.limit,
                     n_threads=args.n_threads or 1,
                     subset_name="hard",
                 )
             case "healthbench_consensus":
                 return HealthBenchEval(
+                    n_repeats=n_repeats,
                     grader_model=grading_sampler,
-                    num_examples=10 if debug_mode else num_examples,
-                    n_repeats=1,
+                    limit=args.limit,
                     n_threads=args.n_threads or 1,
                     subset_name="consensus",
                 )
             case "aime25":
                 return AIME25Eval(
-                    n_repeats=1 if args.debug else 8,
-                    num_examples=num_examples,
+                    n_repeats=n_repeats,
+                    limit=args.limit,
                     n_threads=args.n_threads or 1,
                 )
             case _:

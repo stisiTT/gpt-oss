@@ -32,9 +32,9 @@ def format_multichoice_question(row):
 class GPQAEval(Eval):
     def __init__(
         self,
+        limit: float,
         n_repeats: int = 8,
         variant: str = "diamond",
-        num_examples: int | None = None,  # restrict to a subset of the data for debugging
         debug: bool = False,
         n_threads: int = 1,
     ):
@@ -47,9 +47,9 @@ class GPQAEval(Eval):
             examples = [row.to_dict() for _, row in df.iterrows() if "ESPRESSO spectrograph, please" in row["Question"]]
         else:
             examples = [row.to_dict() for _, row in df.iterrows()]
-            if num_examples:
-                assert n_repeats == 1, "n_repeats only supported for num_examples = None"
-                examples = rng.sample(examples, num_examples)
+            num_examples = int(len(examples) * limit)
+            assert n_repeats == 1, "n_repeats only supported for num_examples = None"
+            examples = rng.sample(examples, num_examples)
 
         examples = examples * n_repeats
         examples = [example | {"permutation": rng.sample(range(4), 4)} for example in examples]

@@ -40,8 +40,8 @@ def normalize_number(s):
 class AIME25Eval(Eval):
     def __init__(
         self,
+        limit: float,
         n_repeats: int = 4,
-        num_examples: int | None = None,  # restrict to a subset of the data for debugging
         n_threads: int = 1,
     ):
         path1 = f"https://huggingface.co/datasets/opencompass/AIME2025/raw/main/aime2025-I.jsonl"
@@ -54,9 +54,8 @@ class AIME25Eval(Eval):
             "answer": normalize_number(row["answer"]) if isinstance(row["answer"], str) else row["answer"],
         } for row in examples]
         rng = random.Random(0)
-        if num_examples:
-            assert n_repeats == 1, "n_repeats only supported for num_examples = None"
-            examples = rng.sample(examples, num_examples)
+        num_examples = int(len(examples) * limit)
+        examples = rng.sample(examples, num_examples)
         examples = examples * n_repeats
         examples = [example | {"permutation": rng.sample(range(4), 4)} for example in examples]
         self.examples = examples
