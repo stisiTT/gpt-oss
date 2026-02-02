@@ -193,7 +193,15 @@ def main():
                 result_dict = {
                     eval_name: {"score": result.score},
                 }
-                f.write(json.dumps({"results": result_dict, "configs": {eval_name: {"task": eval_name}}}, indent=2))
+                f.write(json.dumps(
+                    {
+                        "results": result_dict,
+                        "configs": {eval_name: {"task": eval_name}},
+                        "htmls": result.htmls,
+                        "convos": result.convos,
+                        "metadata": result.metadata,
+                    },
+                indent=2))
                 print(f"Writing all results to {full_result_filename}")
 
             mergekey2resultpath[f"{file_stem}"] = result_filename
