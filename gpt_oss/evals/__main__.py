@@ -77,6 +77,10 @@ def main():
     parser.add_argument(
         "--output-path", type=str, default="/tmp", help="Path to save output results to"
     )
+    parser.add_argument(
+        "--max-tokens", type=int, default=131_072-(4*1024),
+        help="Max tokens the model is allowed to generate per request",
+    )
 
     args = parser.parse_args()
 
@@ -91,7 +95,7 @@ def main():
                 reasoning_effort=reasoning_effort,
                 temperature=args.temperature,
                 base_url=args.base_url,
-                max_tokens=131_072-(4*1024),
+                max_tokens=args.max_tokens,
             )
 
     print(f"Running with args {args}")
